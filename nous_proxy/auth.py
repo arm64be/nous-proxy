@@ -233,32 +233,32 @@ class NousAuth:
             else:
                 raise TimeoutError("Device code expired")
 
-        # Step 3: Store tokens
-        now = datetime.now(timezone.utc)
-        access_ttl = int(token_data.get("expires_in", 900))
-
-        self._state.access_token = token_data["access_token"]
-        self._state.refresh_token = token_data.get("refresh_token", "")
-        self._state.token_type = token_data.get("token_type", "Bearer")
-        self._state.scope = token_data.get("scope", self._scope)
-        self._state.obtained_at = now.isoformat()
-        self._state.expires_at = datetime.fromtimestamp(
-            now.timestamp() + access_ttl, tz=timezone.utc
-        ).isoformat()
-        self._state.expires_in = access_ttl
-
-        resolved_url = token_data.get("inference_base_url")
-        if resolved_url:
-            self._state.inference_base_url = resolved_url.rstrip("/")
-            print(f"Inference URL: {self._state.inference_base_url}")
-
-        # Step 4: Mint initial agent key
-        print("Minting agent key...")
-        self._mint_agent_key(client)
-
-        self._save_state()
-        print(f"✓ Logged in. State saved to {self._state_path}")
-        print(f"  Agent key expires: {self._state.agent_key_expires_at}")
+            # Step 3: Store tokens
+            now = datetime.now(timezone.utc)
+            access_ttl = int(token_data.get("expires_in", 900))
+    
+            self._state.access_token = token_data["access_token"]
+            self._state.refresh_token = token_data.get("refresh_token", "")
+            self._state.token_type = token_data.get("token_type", "Bearer")
+            self._state.scope = token_data.get("scope", self._scope)
+            self._state.obtained_at = now.isoformat()
+            self._state.expires_at = datetime.fromtimestamp(
+                now.timestamp() + access_ttl, tz=timezone.utc
+            ).isoformat()
+            self._state.expires_in = access_ttl
+    
+            resolved_url = token_data.get("inference_base_url")
+            if resolved_url:
+                self._state.inference_base_url = resolved_url.rstrip("/")
+                print(f"Inference URL: {self._state.inference_base_url}")
+    
+            # Step 4: Mint initial agent key
+            print("Minting agent key...")
+            self._mint_agent_key(client)
+    
+            self._save_state()
+            print(f"✓ Logged in. State saved to {self._state_path}")
+            print(f"  Agent key expires: {self._state.agent_key_expires_at}")
 
     # -------------------------------------------------------------------------
     # Token Operations
