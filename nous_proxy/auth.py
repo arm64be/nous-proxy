@@ -88,7 +88,7 @@ class NousState:
 
     @property
     def agent_key_usable(self) -> bool:
-        return self._is_expiring(self.agent_key_expires_at, -AGENT_KEY_MIN_TTL)
+        return not self._is_expiring(self.agent_key_expires_at, -AGENT_KEY_MIN_TTL)
 
     @staticmethod
     def _is_expiring(expires_at: Optional[str], skew: int) -> bool:
@@ -323,6 +323,10 @@ class NousAuth:
                     "No Nous Portal credentials. Run with --login first."
                 )
 
+            # If agent key is still usable, skip token refresh entirely.
+            if self._state.agent_key_usable and self._state.agent_key:
+                return
+
             verify = not self._insecure
             timeout = httpx.Timeout(15.0)
 
@@ -338,8 +342,15 @@ class NousAuth:
                             "Access token expired and no refresh token. Re-login required."
                         )
                     logger.info("Refreshing access token...")
-                    self._refresh_access_token(client)
-                    self._save_state()
+                    try:
+                        self._refresh_access_token(client)
+                        self._save_state()
+                    except httpx.HTTPStatusError as exc:
+                        logger.warning("Token refresh failed (%s), will try with existing agent key", exc)
+                        # If we have a usable agent key, don't crash
+                        if self._state.agent_key_usable and self._state.agent_key:
+                            return
+                        raise
 
                 # Mint new agent key if expiring
                 if not self._state.agent_key_usable:
